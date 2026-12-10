@@ -1,4 +1,4 @@
-name: Build Eureka GSI/OneUI-compatible kernel - clang 11
+name: Build Eureka GSI/KernelSU-compatible kernel - clang 11
 
 on:
   workflow_dispatch:
@@ -15,7 +15,7 @@ on:
         description: "Build WITHOUT KernelSU"
         type: boolean
         required: false
-        default: true
+        default: false
       gsi:
         description: "Enable GSI/Treble compatibility fragment"
         type: boolean
@@ -66,17 +66,25 @@ jobs:
           if [ "${{ github.event.inputs.gsi }}" = "true" ]; then ARGS="$ARGS --gsi"; fi
           .venv/bin/python build_kernel.py $ARGS 2>&1 | tee build-summary.log
 
-      - name: Show the kernel version that was built
+      - name: Show build information
         continue-on-error: true
         run: |
-          grep -h 'KERNEL_VERSION\|USING_TOOLCHAIN\|OUT_ZIPNAME\|TARGET_INCLUDES_GSI' build-summary.log || true
+          grep -h 'KERNEL_VERSION\|USING_TOOLCHAIN\|OUT_ZIPNAME\|TARGET_INCLUDES_' build-summary.log || true
           cat out/include/generated/utsrelease.h || true
           ls -la Eureka_*.zip || true
+
+      - name: Set artifact name suffix
+        run: |
+          if [ "${{ github.event.inputs.no_ksu }}" = "true" ]; then
+            echo "ARTIFACT_SUFFIX=no-KSU" >> "$GITHUB_ENV"
+          else
+            echo "ARTIFACT_SUFFIX=KSU" >> "$GITHUB_ENV"
+          fi
 
       - name: Upload the flashable zip
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-${{ github.event.inputs.target }}-${{ github.event.inputs.gsi && 'GSI' || 'stock' }}-kernel-zip
+          name: Eureka-${{ github.event.inputs.target }}-${{ env.ARTIFACT_SUFFIX }}-kernel-zip
           path: Eureka_*.zip
           if-no-files-found: error
           retention-days: 30

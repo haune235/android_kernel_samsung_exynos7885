@@ -20,6 +20,11 @@ class EurekaKernelBuild(KernelBuild):
             action="store_true",
             help="Don't include KernelSU support in kernel",
         )
+        parser.add_argument(
+            "--gsi",
+            action="store_true",
+            help="Include GSI/Treble compatibility options",
+        )
         return parser
 
     def verifyArgs(self):
@@ -36,6 +41,8 @@ class EurekaKernelBuild(KernelBuild):
         defconfigs = ["exynos7885_defconfig", f"{args.target}.config"]
         if args.no_ksu:
             defconfigs.append("noksu.config")
+        if args.gsi:
+            defconfigs.append("gsi.config")
         return defconfigs
 
     def additionalMakeArgs(self) -> "list[str]":
@@ -46,10 +53,12 @@ class EurekaKernelBuild(KernelBuild):
         return {
             "TARGET_DEVICE": args.target,
             "TARGET_INCLUDES_KSU": not args.no_ksu,
+            "TARGET_INCLUDES_GSI": args.gsi,
         }
 
     def zipName(self, name: str, time: str):
-        return f"{name}_{self.args.target}_{time}.zip"
+        suffix = "GSI" if self.args.gsi else "stock"
+        return f"{name}_{self.args.target}_{suffix}_{time}.zip"
 
     def anykernelFiles(self) -> "list[str]":
         return ["version"]

@@ -8,7 +8,7 @@ on:
         required: true
         default: "android-17"
       target:
-        description: "Device target (leave as a20)"
+        description: "Device target (leave as a10)"
         required: true
         default: "a10"
       no_ksu:

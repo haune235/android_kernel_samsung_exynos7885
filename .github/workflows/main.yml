@@ -1,4 +1,4 @@
-name: Build Eureka kernel (a10) - clang 11
+name: Build Eureka GSI/OneUI-compatible kernel - clang 11
 
 on:
   workflow_dispatch:
@@ -16,6 +16,11 @@ on:
         type: boolean
         required: false
         default: true
+      gsi:
+        description: "Enable GSI/Treble compatibility fragment"
+        type: boolean
+        required: false
+        default: true
 
 jobs:
   build:
@@ -25,7 +30,7 @@ jobs:
       - name: Check out the kernel source
         uses: actions/checkout@v4
         with:
-          repository: Huyenne123/android_kernel_samsung_exynos7885
+          repository: haune235/android_kernel_samsung_exynos7885
           ref: ${{ github.event.inputs.branch }}
           submodules: recursive
           fetch-depth: 1
@@ -58,19 +63,20 @@ jobs:
           set -o pipefail
           ARGS="--target ${{ github.event.inputs.target }}"
           if [ "${{ github.event.inputs.no_ksu }}" = "true" ]; then ARGS="$ARGS --no-ksu"; fi
+          if [ "${{ github.event.inputs.gsi }}" = "true" ]; then ARGS="$ARGS --gsi"; fi
           .venv/bin/python build_kernel.py $ARGS 2>&1 | tee build-summary.log
 
       - name: Show the kernel version that was built
         continue-on-error: true
         run: |
-          grep -h 'KERNEL_VERSION\|USING_TOOLCHAIN\|OUT_ZIPNAME' build-summary.log || true
+          grep -h 'KERNEL_VERSION\|USING_TOOLCHAIN\|OUT_ZIPNAME\|TARGET_INCLUDES_GSI' build-summary.log || true
           cat out/include/generated/utsrelease.h || true
           ls -la Eureka_*.zip || true
 
       - name: Upload the flashable zip
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-${{ github.event.inputs.target }}-kernel-zip
+          name: Eureka-${{ github.event.inputs.target }}-${{ github.event.inputs.gsi && 'GSI' || 'stock' }}-kernel-zip
           path: Eureka_*.zip
           if-no-files-found: error
           retention-days: 30

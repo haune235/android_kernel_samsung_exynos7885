@@ -18,7 +18,7 @@ class EurekaKernelBuild(KernelBuild):
         parser.add_argument(
             "--no-ksu",
             action="store_true",
-            help="Don't include KernelSU support in kernel",
+            help="Don't include BakaSU support in kernel",
         )
         parser.add_argument(
             "--gsi",
@@ -42,7 +42,7 @@ class EurekaKernelBuild(KernelBuild):
         if args.no_ksu:
             defconfigs.append("noksu.config")
         else:
-            defconfigs.append("ksu.config")
+            defconfigs.append("bakasu.config")
         if args.gsi:
             defconfigs.append("gsi.config")
         return defconfigs
@@ -54,14 +54,14 @@ class EurekaKernelBuild(KernelBuild):
         args = self.args
         return {
             "TARGET_DEVICE": args.target,
-            "TARGET_INCLUDES_KSU": not args.no_ksu,
+            "TARGET_INCLUDES_BAKASU": not args.no_ksu,
             "TARGET_INCLUDES_GSI": args.gsi,
         }
 
     def zipName(self, name: str, time: str):
         suffix = "GSI" if self.args.gsi else "stock"
-        ksu_suffix = "KSU" if not self.args.no_ksu else "no-KSU"
-        return f"{name}_{self.args.target}_{suffix}_{ksu_suffix}_{time}.zip"
+        root_suffix = "BakaSU" if not self.args.no_ksu else "no-BakaSU"
+        return f"{name}_{self.args.target}_{suffix}_{root_suffix}_{time}.zip"
 
     def anykernelFiles(self) -> "list[str]":
         return ["version"]

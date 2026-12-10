@@ -66,6 +66,32 @@ jobs:
           if [ "${{ github.event.inputs.gsi }}" = "true" ]; then ARGS="$ARGS --gsi"; fi
           .venv/bin/python build_kernel.py $ARGS 2>&1 | tee build-summary.log
 
+      - name: Build DTB and DTBO
+        run: |
+          make O=out -j"$(nproc)" \
+            ARCH=arm64 \
+            CROSS_COMPILE=aarch64-linux-gnu- \
+            CC="$PWD/toolchain/bin/clang" \
+            LD="$PWD/toolchain/bin/ld.lld" \
+            AR="$PWD/toolchain/bin/llvm-ar" \
+            NM="$PWD/toolchain/bin/llvm-nm" \
+            OBJCOPY="$PWD/toolchain/bin/llvm-objcopy" \
+            OBJDUMP="$PWD/toolchain/bin/llvm-objdump" \
+            STRIP="$PWD/toolchain/bin/llvm-strip" \
+            CLANG_TRIPLE=aarch64-linux-gnu- \
+            LLVM=1 LLVM_IAS=1 dtbs
+
+          mkdir -p dtb-output
+          find out/arch/arm64/boot/dts -type f \( -name '*.dtb' -o -name '*.dtbo' \) \
+            -exec cp -v {} dtb-output/ \;
+
+          test "$(find dtb-output -type f | wc -l)" -gt 0
+
+          for zip in Eureka_*.zip; do
+            zip -q -r "$zip" dtb-output
+          done
+          ls -lh dtb-output Eureka_*.zip
+
       - name: Show build information
         continue-on-error: true
         run: |
@@ -86,6 +112,14 @@ jobs:
         with:
           name: Eureka-${{ github.event.inputs.target }}-${{ env.ARTIFACT_SUFFIX }}-kernel-zip
           path: Eureka_*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload DTB and DTBO files
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eureka-${{ github.event.inputs.target }}-${{ env.ARTIFACT_SUFFIX }}-dtb-dtbo
+          path: dtb-output/*
           if-no-files-found: error
           retention-days: 30
 

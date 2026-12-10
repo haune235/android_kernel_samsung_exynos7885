@@ -567,11 +567,13 @@ static inline void file_pos_write(struct file *file, loff_t pos)
 
 SYSCALL_DEFINE3(read, unsigned int, fd, char __user *, buf, size_t, count)
 {
+	struct fd f;
+	ssize_t ret = -EBADF;
+
 #ifdef CONFIG_KSU_MANUAL_HOOK
 	ksu_handle_sys_read(fd, &buf, &count);
 #endif
-	struct fd f = fdget_pos(fd);
-	ssize_t ret = -EBADF;
+	f = fdget_pos(fd);
 
 	if (f.file) {
 		loff_t pos = file_pos_read(f.file);

@@ -1,4 +1,4 @@
-name: Build Eureka kernel (a20) - clang 11
+name: Build Eureka kernel (a10) - clang 11
 
 on:
   workflow_dispatch:

@@ -10,7 +10,7 @@ on:
       target:
         description: "Device target (leave as a20)"
         required: true
-        default: "a20"
+        default: "a10"
       no_ksu:
         description: "Build WITHOUT KernelSU"
         type: boolean

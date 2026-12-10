@@ -41,6 +41,8 @@ class EurekaKernelBuild(KernelBuild):
         defconfigs = ["exynos7885_defconfig", f"{args.target}.config"]
         if args.no_ksu:
             defconfigs.append("noksu.config")
+        else:
+            defconfigs.append("ksu.config")
         if args.gsi:
             defconfigs.append("gsi.config")
         return defconfigs
@@ -58,7 +60,8 @@ class EurekaKernelBuild(KernelBuild):
 
     def zipName(self, name: str, time: str):
         suffix = "GSI" if self.args.gsi else "stock"
-        return f"{name}_{self.args.target}_{suffix}_{time}.zip"
+        ksu_suffix = "KSU" if not self.args.no_ksu else "no-KSU"
+        return f"{name}_{self.args.target}_{suffix}_{ksu_suffix}_{time}.zip"
 
     def anykernelFiles(self) -> "list[str]":
         return ["version"]

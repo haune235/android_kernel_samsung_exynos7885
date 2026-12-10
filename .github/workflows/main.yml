@@ -1,0 +1,87 @@
+name: Build Eureka kernel (a20) - clang 11
+
+on:
+  workflow_dispatch:
+    inputs:
+      branch:
+        description: "Branch to build (leave as is)"
+        required: true
+        default: "android-17"
+      target:
+        description: "Device target (leave as a20)"
+        required: true
+        default: "a10"
+      no_ksu:
+        description: "Build WITHOUT KernelSU"
+        type: boolean
+        required: false
+        default: true
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    steps:
+      - name: Check out the kernel source
+        uses: actions/checkout@v4
+        with:
+          repository: Huyenne123/android_kernel_samsung_exynos7885
+          ref: ${{ github.event.inputs.branch }}
+          submodules: recursive
+          fetch-depth: 1
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            gcc-aarch64-linux-gnu binutils-aarch64-linux-gnu \
+            build-essential bc flex bison libssl-dev libelf-dev \
+            libncurses-dev python3 python3-venv python3-pip \
+            zip unzip cpio lz4 xz-utils device-tree-compiler git
+          sudo apt-get install -y --no-install-recommends libncurses5 libtinfo5 || \
+            sudo ln -sf /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.5 || true
+
+      - name: Get the AOSP clang 11 toolchain
+        run: |
+          git clone --depth 1 https://github.com/AOSP-10/prebuilts_clang_host_linux-x86_clang-r383902 toolchain
+          toolchain/bin/clang --version
+          toolchain/bin/ld.lld --version
+
+      - name: Install kernelbuild_common
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install "git+https://github.com/Roynas-Android-Playground/kernelbuild_common@ce00487215da2e3c7864ade070dac75f21255100"
+
+      - name: Build the kernel
+        run: |
+          set -o pipefail
+          ARGS="--target ${{ github.event.inputs.target }}"
+          if [ "${{ github.event.inputs.no_ksu }}" = "true" ]; then ARGS="$ARGS --no-ksu"; fi
+          .venv/bin/python build_kernel.py $ARGS 2>&1 | tee build-summary.log
+
+      - name: Show the kernel version that was built
+        continue-on-error: true
+        run: |
+          grep -h 'KERNEL_VERSION\|USING_TOOLCHAIN\|OUT_ZIPNAME' build-summary.log || true
+          cat out/include/generated/utsrelease.h || true
+          ls -la Eureka_*.zip || true
+
+      - name: Upload the flashable zip
+        uses: actions/upload-artifact@v4
+        with:
+          name: Eureka-${{ github.event.inputs.target }}-kernel-zip
+          path: Eureka_*.zip
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Upload error logs if the build failed
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-failure-logs
+          path: |
+            *_stdout.log
+            *_stderr.log
+            build-summary.log
+          if-no-files-found: ignore

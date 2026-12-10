@@ -1,4 +1,4 @@
-name: Build Eureka GSI/KernelSU-compatible kernel - clang 11
+name: Build Eureka GSI/KernelSU-compatible kernel - clang 18
 
 on:
   workflow_dispatch:
@@ -46,9 +46,18 @@ jobs:
           sudo apt-get install -y --no-install-recommends libncurses5 libtinfo5 || \
             sudo ln -sf /lib/x86_64-linux-gnu/libtinfo.so.6 /lib/x86_64-linux-gnu/libtinfo.so.5 || true
 
-      - name: Get the AOSP clang 11 toolchain
+      - name: Get the Clang 18 toolchain
         run: |
-          git clone --depth 1 https://github.com/AOSP-10/prebuilts_clang_host_linux-x86_clang-r383902 toolchain
+          sudo apt-get install -y --no-install-recommends clang-18 lld-18 llvm-18
+          mkdir -p toolchain/bin
+          ln -sf /usr/bin/clang-18 toolchain/bin/clang
+          ln -sf /usr/bin/clang++-18 toolchain/bin/clang++
+          ln -sf /usr/bin/ld.lld-18 toolchain/bin/ld.lld
+          ln -sf /usr/bin/llvm-ar-18 toolchain/bin/llvm-ar
+          ln -sf /usr/bin/llvm-nm-18 toolchain/bin/llvm-nm
+          ln -sf /usr/bin/llvm-objcopy-18 toolchain/bin/llvm-objcopy
+          ln -sf /usr/bin/llvm-objdump-18 toolchain/bin/llvm-objdump
+          ln -sf /usr/bin/llvm-strip-18 toolchain/bin/llvm-strip
           toolchain/bin/clang --version
           toolchain/bin/ld.lld --version
 

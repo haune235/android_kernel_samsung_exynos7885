@@ -7,10 +7,6 @@ on:
         description: "Branch to build (leave as is)"
         required: true
         default: "android-17"
-      target:
-        description: "Device target (leave as a10)"
-        required: true
-        default: "a10"
       no_ksu:
         description: "Build without BakaSU root support"
         type: boolean
@@ -26,6 +22,10 @@ jobs:
   build:
     runs-on: ubuntu-24.04
     timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        target: [a30, a20, a30s, a40]
     steps:
       - name: Check out the kernel source
         uses: actions/checkout@v4
@@ -70,7 +70,7 @@ jobs:
       - name: Build the kernel
         run: |
           set -o pipefail
-          ARGS="--target ${{ github.event.inputs.target }}"
+          ARGS="--target ${{ matrix.target }}"
           if [ "${{ github.event.inputs.no_ksu }}" = "true" ]; then ARGS="$ARGS --no-ksu"; fi
           if [ "${{ github.event.inputs.gsi }}" = "true" ]; then ARGS="$ARGS --gsi"; fi
           .venv/bin/python build_kernel.py $ARGS 2>&1 | tee build-summary.log
@@ -93,7 +93,7 @@ jobs:
       - name: Upload the flashable zip
         uses: actions/upload-artifact@v4
         with:
-          name: Eureka-${{ github.event.inputs.target }}-${{ env.ARTIFACT_SUFFIX }}-kernel-zip
+          name: Eureka-${{ matrix.target }}-${{ env.ARTIFACT_SUFFIX }}-kernel-zip
           path: Eureka_*.zip
           if-no-files-found: error
           retention-days: 30
@@ -102,7 +102,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: build-failure-logs
+          name: build-failure-logs-${{ matrix.target }}
           path: |
             *_stdout.log
             *_stderr.log
